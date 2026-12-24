@@ -76,4 +76,4 @@ Then read [Tokens](/authentication/tokens) for refreshing and revoking.
 
 ## What members can do
 
-A member can see every app they have allowed and remove any of them in their Series Graph settings, under **Authorized apps**. Removing an app ends its tokens at once; your app then gets `401` and should send the member through sign-in again.
+A member can see every app they have allowed and remove any of them in their Series Graph settings, under **Authorized apps**. Removing an app ends its tokens within 30 seconds; your app then gets `401` and should send the member through sign-in again.

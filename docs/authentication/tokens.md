@@ -54,7 +54,7 @@ curl https://api.seriesgraph.com/v1/oauth/revoke \
   -d token=sg_ort_…
 ```
 
-Either token can be sent; both end. The answer is `200` whether or not the token existed.
+Either token can be sent; the whole sign-in ends, with every token it produced. The answer is `200` whether or not the token existed. An access token can keep working for up to 30 seconds after that.
 
 ## When a token stops working
 
@@ -64,7 +64,7 @@ Besides expiry and revocation, tokens end when:
 - the member's account is deleted or banned,
 - your app is suspended or you delete it.
 
-In all of these the API answers `401`. Treat `401` after a failed refresh as "signed out".
+In all of these the API answers `401`, within 30 seconds. Treat `401` after a failed refresh as "signed out".
 
 ## Storing tokens
 

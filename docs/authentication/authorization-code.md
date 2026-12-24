@@ -91,7 +91,7 @@ The page says which, so open your authorize link yourself while developing.
 
 ## 3. Exchange the code
 
-The code works once and for 5 minutes.
+The code works once and for 5 minutes. A failed exchange (a wrong verifier, for example) uses it up too: start the sign-in again.
 
 ```bash
 curl https://api.seriesgraph.com/v1/oauth/token \
