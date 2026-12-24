@@ -16,7 +16,7 @@ The member sees a screen with your app's name, who registered it and what it is 
 
 ## Register an app
 
-At [seriesgraph.com/developers](https://seriesgraph.com/developers), create an app. You can have up to 5. Your account needs a username first: the permission screen shows it as the app's maker.
+At [seriesgraph.com/developers](https://seriesgraph.com/developers), create an app. You can have up to 5, and register up to 5 in any 24 hours (deleted apps count, so edit an app instead of deleting and recreating it). Your account needs a username first: the permission screen shows it as the app's maker.
 
 | Field | Notes |
 |---|---|
