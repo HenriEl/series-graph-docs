@@ -1,0 +1,1403 @@
+openapi: 3.0.3
+info:
+  title: Series Graph API
+  version: "1.0"
+  description: |
+    Community ratings and comment threads from [Series Graph](https://seriesgraph.com) (TV) and
+    [Films Graph](https://filmsgraph.com) (films), and, with a member's permission, their own ratings and comments.
+
+    Shows are TMDB TV ids and films are TMDB movie ids. Every response is JSON.
+
+    Two kinds of credential:
+
+    * **API key** (`X-API-Key`): yours, for reading community data.
+    * **Access token** (`Authorization: Bearer sg_oat_…`): a member's, obtained with OAuth, for acting as them.
+      A token can also read everything a key can.
+  contact:
+    name: Series Graph
+    url: https://seriesgraph.com/developers
+servers:
+  - url: https://api.seriesgraph.com/v1
+tags:
+  - name: Shows
+    description: Series Graph community ratings for shows and episodes.
+  - name: Films
+    description: Films Graph community scores.
+  - name: Profile
+    description: The member a token belongs to.
+  - name: Show ratings
+    description: A member's ratings of shows and episodes.
+  - name: Film ratings
+    description: A member's ratings of films.
+  - name: Comments
+    description: Threads on shows, episodes, films and lists.
+  - name: OAuth
+    description: Tokens. The consent page itself is at https://seriesgraph.com/oauth/authorize.
+
+security:
+  - apiKey: []
+  - oauth: []
+
+paths:
+  /shows/{tmdb_id}:
+    get:
+      tags: [Shows]
+      operationId: getShow
+      summary: A show's community rating
+      parameters:
+        - $ref: "#/components/parameters/ShowId"
+      responses:
+        "200":
+          description: The show's community rating.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /shows:
+    get:
+      tags: [Shows]
+      operationId: getShows
+      summary: Community ratings for up to 50 shows
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: TMDB TV ids, comma separated. At most 50.
+          schema: { type: string, example: "1396,1399" }
+      responses:
+        "200":
+          description: The shows that have community ratings, and the ids that do not.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, not_found]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ShowSummary" }
+                  not_found:
+                    type: array
+                    items: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /shows/{tmdb_id}/episodes:
+    get:
+      tags: [Shows]
+      operationId: getShowEpisodes
+      summary: Community ratings for a show's episodes
+      parameters:
+        - $ref: "#/components/parameters/ShowId"
+        - name: season
+          in: query
+          description: Only this season.
+          schema: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: Every rated episode, in order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [show, episodes]
+                properties:
+                  show: { $ref: "#/components/schemas/ShowDetails" }
+                  episodes:
+                    type: array
+                    items:
+                      type: object
+                      required: [season, episode, rating, votes]
+                      properties:
+                        season: { type: integer }
+                        episode: { type: integer }
+                        rating: { type: number, nullable: true, example: 9.42 }
+                        votes: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /films/{tmdb_id}:
+    get:
+      tags: [Films]
+      operationId: getFilm
+      summary: A film's community score
+      parameters:
+        - $ref: "#/components/parameters/FilmId"
+      responses:
+        "200":
+          description: The film and its Films Graph score.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FilmSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /films:
+    get:
+      tags: [Films]
+      operationId: getFilms
+      summary: Community scores for up to 50 films
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: TMDB movie ids, comma separated. At most 50.
+          schema: { type: string, example: "603,604" }
+      responses:
+        "200":
+          description: The films found, and the ids that are not films in the catalogue.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, not_found]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/FilmSummary" }
+                  not_found:
+                    type: array
+                    items: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /me:
+    get:
+      tags: [Profile]
+      operationId: getMe
+      summary: The member the token belongs to
+      description: Never includes an email address.
+      security:
+        - oauth: [profile]
+      responses:
+        "200":
+          description: The member.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /me/ratings:
+    get:
+      tags: [Show ratings]
+      operationId: listShowRatings
+      summary: The shows a member has rated
+      description: Most recently changed first. One entry per show the member has rated anything on.
+      security:
+        - oauth: ["ratings:read"]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        "200":
+          description: A page of shows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        show: { $ref: "#/components/schemas/ShowRef" }
+                        rating:
+                          type: number
+                          nullable: true
+                          description: The member's rating of the show as a whole.
+                        rated_at: { type: string, format: date-time, nullable: true }
+                        episodes_rated: { type: integer }
+                        episode_average: { type: number, nullable: true }
+                        updated_at: { type: string, format: date-time }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /me/ratings/shows/{tmdb_id}:
+    parameters:
+      - $ref: "#/components/parameters/ShowId"
+    get:
+      tags: [Show ratings]
+      operationId: getShowRatings
+      summary: A member's ratings of one show
+      description: "A show the member has not rated comes back with `rating: null` and no episodes."
+      security:
+        - oauth: ["ratings:read"]
+      responses:
+        "200":
+          description: The show rating and every episode rating.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowRatings" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    put:
+      tags: [Show ratings]
+      operationId: rateShow
+      summary: Rate a show as a whole
+      security:
+        - oauth: ["ratings:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RatingBody" }
+      responses:
+        "200":
+          description: The member's ratings of the show as they now stand.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowRatings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      tags: [Show ratings]
+      operationId: unrateShow
+      summary: Remove the rating of a show as a whole
+      description: Episode ratings are kept. Removing a rating that is not there is not an error.
+      security:
+        - oauth: ["ratings:write"]
+      responses:
+        "200":
+          description: The member's ratings of the show as they now stand.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowRatings" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /me/ratings/shows/{tmdb_id}/episodes:
+    put:
+      tags: [Show ratings]
+      operationId: rateEpisodes
+      summary: Rate or clear several episodes at once
+      description: |
+        All or nothing: one episode that does not exist, has not aired, or has an invalid rating refuses the whole
+        request. Up to 500 episodes per request.
+      security:
+        - oauth: ["ratings:write"]
+      parameters:
+        - $ref: "#/components/parameters/ShowId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ratings]
+              properties:
+                ratings:
+                  type: object
+                  description: Keys are `S{season}E{episode}`. A number sets the rating, `null` removes it.
+                  additionalProperties:
+                    type: number
+                    nullable: true
+                    minimum: 1
+                    maximum: 10
+                    multipleOf: 0.1
+              example:
+                ratings: { S1E1: 9, S1E2: 8.5, S1E3: null }
+      responses:
+        "200":
+          description: The member's ratings of the show as they now stand.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowRatings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /me/ratings/shows/{tmdb_id}/seasons/{season}/episodes/{episode}:
+    parameters:
+      - $ref: "#/components/parameters/ShowId"
+      - $ref: "#/components/parameters/Season"
+      - $ref: "#/components/parameters/Episode"
+    put:
+      tags: [Show ratings]
+      operationId: rateEpisode
+      summary: Rate one episode
+      security:
+        - oauth: ["ratings:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RatingBody" }
+      responses:
+        "200":
+          description: The member's ratings of the show as they now stand.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowRatings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      tags: [Show ratings]
+      operationId: unrateEpisode
+      summary: Remove one episode rating
+      security:
+        - oauth: ["ratings:write"]
+      responses:
+        "200":
+          description: The member's ratings of the show as they now stand.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowRatings" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /me/ratings/films:
+    get:
+      tags: [Film ratings]
+      operationId: listFilmRatings
+      summary: The films a member has rated
+      description: Most recently changed first.
+      security:
+        - oauth: ["ratings:read"]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        "200":
+          description: A page of film ratings.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/FilmRating" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /me/ratings/films/{tmdb_id}:
+    parameters:
+      - $ref: "#/components/parameters/FilmId"
+    get:
+      tags: [Film ratings]
+      operationId: getFilmRating
+      summary: A member's rating of one film
+      security:
+        - oauth: ["ratings:read"]
+      responses:
+        "200":
+          description: "The rating, or `rating: null` when the member has not rated the film."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FilmRating" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    put:
+      tags: [Film ratings]
+      operationId: rateFilm
+      summary: Rate a film
+      description: |
+        Rating a film also logs a watch of it, as it does on Films Graph: dated today, or `watched_on` when sent.
+        Send `keep_watches: true` to save the rating alone.
+      security:
+        - oauth: ["ratings:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: number, minimum: 1, maximum: 10, multipleOf: 0.1, example: 8.5 }
+                watched_on:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: The day it was watched. Not in the future.
+                keep_watches:
+                  type: boolean
+                  description: Save the rating without logging or changing a watch. Cannot be sent with `watched_on`.
+      responses:
+        "200":
+          description: The member's rating of the film as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FilmRating" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      tags: [Film ratings]
+      operationId: unrateFilm
+      summary: Remove a film rating
+      description: The member's watches of the film are removed with it. Their review, if any, stays.
+      security:
+        - oauth: ["ratings:write"]
+      responses:
+        "200":
+          description: The film, now unrated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FilmRating" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /shows/{tmdb_id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/ShowId"
+    get:
+      tags: [Comments]
+      operationId: listShowComments
+      summary: The comments on a show
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/CommentLimit"
+        - $ref: "#/components/parameters/Sort"
+      responses:
+        "200":
+          description: A page of top-level comments, each with its replies.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommentPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    post:
+      tags: [Comments]
+      operationId: commentOnShow
+      summary: Comment on a show
+      security:
+        - oauth: ["comments:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewComment" }
+      responses:
+        "201":
+          description: The comment.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedComment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /shows/{tmdb_id}/seasons/{season}/episodes/{episode}/comments:
+    parameters:
+      - $ref: "#/components/parameters/ShowId"
+      - $ref: "#/components/parameters/Season"
+      - $ref: "#/components/parameters/Episode"
+    get:
+      tags: [Comments]
+      operationId: listEpisodeComments
+      summary: The comments and reviews on an episode
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/CommentLimit"
+        - $ref: "#/components/parameters/Sort"
+      responses:
+        "200":
+          description: A page of top-level comments, each with its replies.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommentPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    post:
+      tags: [Comments]
+      operationId: commentOnEpisode
+      summary: Comment on or review an episode
+      description: "With `is_review: true` the comment is the member's review of the episode. One review per member per episode."
+      security:
+        - oauth: ["comments:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/NewComment"
+                - type: object
+                  properties:
+                    is_review: { type: boolean, default: false }
+      responses:
+        "201":
+          description: The comment.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedComment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /lists/{list_id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/ListId"
+    get:
+      tags: [Comments]
+      operationId: listListComments
+      summary: The comments on a Series Graph list
+      description: A list the caller may not see answers 404, like one that does not exist. An API key sees public lists only.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/CommentLimit"
+        - $ref: "#/components/parameters/Sort"
+      responses:
+        "200":
+          description: A page of top-level comments, each with its replies.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommentPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    post:
+      tags: [Comments]
+      operationId: commentOnList
+      summary: Comment on a Series Graph list
+      description: The list's owner decides who may comment (everyone, their followers, or nobody). That applies to replies too.
+      security:
+        - oauth: ["comments:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewComment" }
+      responses:
+        "201":
+          description: The comment.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedComment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /films/{tmdb_id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/FilmId"
+    get:
+      tags: [Comments]
+      operationId: listFilmComments
+      summary: The reviews and comments on a film
+      description: 20 top-level comments a page. Replies are flat under each one, oldest first.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Sort"
+      responses:
+        "200":
+          description: A page of top-level comments, each with its replies.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FilmCommentPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    post:
+      tags: [Comments]
+      operationId: commentOnFilm
+      summary: Comment on or review a film
+      description: |
+        The member needs a Films Graph username (`403 username_required` otherwise). A member's first top-level
+        comment on a film they have rated is stored as their review. `is_review: true` insists on a review and is
+        refused when the film is not rated (`400 rating_required`) or already reviewed (`409 review_exists`).
+      security:
+        - oauth: ["comments:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewFilmComment" }
+      responses:
+        "201":
+          description: The comment.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedFilmComment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /film-lists/{list_id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/ListId"
+    get:
+      tags: [Comments]
+      operationId: listFilmListComments
+      summary: The comments on a Films Graph list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Sort"
+      responses:
+        "200":
+          description: A page of top-level comments, each with its replies.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FilmCommentPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    post:
+      tags: [Comments]
+      operationId: commentOnFilmList
+      summary: Comment on a Films Graph list
+      security:
+        - oauth: ["comments:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewFilmComment" }
+      responses:
+        "201":
+          description: The comment.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedFilmComment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /comments/{comment_id}:
+    parameters:
+      - $ref: "#/components/parameters/CommentId"
+    get:
+      tags: [Comments]
+      operationId: getComment
+      summary: The conversation a comment is in
+      description: |
+        The top-level comment the given one sits under, with all of its replies. Works for comments on shows,
+        episodes, films and lists; `thread` says which. The comment shape is the Series Graph or the Films Graph
+        one accordingly.
+      responses:
+        "200":
+          description: The thread and the conversation.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [thread, data]
+                properties:
+                  thread: { $ref: "#/components/schemas/Thread" }
+                  data:
+                    type: array
+                    items:
+                      oneOf:
+                        - $ref: "#/components/schemas/Comment"
+                        - $ref: "#/components/schemas/FilmComment"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    patch:
+      tags: [Comments]
+      operationId: editComment
+      summary: Edit a comment
+      description: The author only.
+      security:
+        - oauth: ["comments:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, maxLength: 2000 }
+                is_spoiler:
+                  type: boolean
+                  description: Films Graph comments only. Left out, the mark is kept.
+      responses:
+        "200":
+          description: The edited comment.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  content: { type: string }
+                  is_edited: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      tags: [Comments]
+      operationId: deleteComment
+      summary: Delete a comment
+      description: |
+        The author, or on Series Graph the owner of the list the comment is on. A comment with replies stays as a
+        deleted placeholder so the replies keep their place.
+      security:
+        - oauth: ["comments:write"]
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  deleted: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /comments/{comment_id}/like:
+    parameters:
+      - $ref: "#/components/parameters/CommentId"
+    put:
+      tags: [Comments]
+      operationId: likeComment
+      summary: Like a comment
+      description: Liking twice changes nothing.
+      security:
+        - oauth: ["comments:write"]
+      responses:
+        "200":
+          description: The like, and the comment's count.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LikeState" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      tags: [Comments]
+      operationId: unlikeComment
+      summary: Take a like back
+      security:
+        - oauth: ["comments:write"]
+      responses:
+        "200":
+          description: The like, and the comment's count.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LikeState" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /comments/{comment_id}/report:
+    post:
+      tags: [Comments]
+      operationId: reportComment
+      summary: Report a comment to the moderators
+      security:
+        - oauth: ["comments:write"]
+      parameters:
+        - $ref: "#/components/parameters/CommentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  enum: [spam, harassment, inappropriate_content, misinformation, off_limits_topic, other]
+                description: "{ type: string, maxLength: 500 }"
+      responses:
+        "201":
+          description: Reported.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  reported: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /oauth/token:
+    post:
+      tags: [OAuth]
+      operationId: token
+      summary: Exchange a code, refresh a token, or poll a device code
+      description: |
+        Form-encoded or JSON. A confidential app sends its secret with HTTP Basic or as `client_secret`; a public
+        app sends `client_id` alone. Errors use the OAuth shape: `{"error": "...", "error_description": "..."}`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type, client_id]
+              properties:
+                grant_type:
+                  type: string
+                  enum:
+                    - authorization_code
+                    - refresh_token
+                    - urn:ietf:params:oauth:grant-type:device_code
+                client_id: { type: string, example: sgc_AbCdEfGhIjKlMnOpQrStUvWx }
+                client_secret: { type: string, description: Confidential apps only. }
+                code: { type: string, description: With `authorization_code`. }
+                redirect_uri: { type: string, description: With `authorization_code`. The one the code was issued to. }
+                code_verifier: { type: string, description: With `authorization_code`. The PKCE verifier. }
+                refresh_token: { type: string, description: With `refresh_token`. }
+                device_code: { type: string, description: With the device grant. }
+      responses:
+        "200":
+          description: Tokens.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "400":
+          description: |
+            `invalid_request`, `invalid_grant`, `unsupported_grant_type`; for the device grant also
+            `authorization_pending`, `slow_down`, `expired_token` and `access_denied`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthError" }
+        "401":
+          description: "`invalid_client`: unknown app, wrong secret, or the app is suspended."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthError" }
+        "429":
+          description: "`slow_down`: more than 60 requests a minute from one address."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthError" }
+  /oauth/device:
+    post:
+      tags: [OAuth]
+      operationId: deviceAuthorization
+      summary: Start signing in on a device without a browser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [client_id, scope]
+              properties:
+                client_id: { type: string }
+                client_secret: { type: string, description: Confidential apps only. }
+                scope: { type: string, example: "profile ratings:read ratings:write" }
+      responses:
+        "200":
+          description: The code to show, and the one to poll with.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  device_code: { type: string }
+                  user_code: { type: string, example: BCDF-GHJK }
+                  verification_uri: { type: string, example: "https://seriesgraph.com/link" }
+                  verification_uri_complete: { type: string, example: "https://seriesgraph.com/link?code=BCDF-GHJK" }
+                  expires_in: { type: integer, example: 900 }
+                  interval: { type: integer, example: 5 }
+        "400":
+          description: "`invalid_scope`, or `unauthorized_client` when the app has not turned on TV code sign-in."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthError" }
+        "401":
+          description: "`invalid_client`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthError" }
+  /oauth/revoke:
+    post:
+      tags: [OAuth]
+      operationId: revoke
+      summary: Revoke a token
+      description: Takes an access or a refresh token. Either ends the whole sign-in. Answers 200 whether or not the token existed.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [client_id, token]
+              properties:
+                client_id: { type: string }
+                client_secret: { type: string, description: Confidential apps only. }
+                token: { type: string }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        "401":
+          description: "`invalid_client`."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthError" }
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [OAuth]
+      operationId: discovery
+      summary: Where the OAuth endpoints are
+      description: For OAuth libraries that configure themselves (RFC 8414).
+      security: []
+      responses:
+        "200":
+          description: The endpoints, grant types and scopes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  issuer: { type: string, example: "https://api.seriesgraph.com/v1" }
+                  authorization_endpoint: { type: string, example: "https://seriesgraph.com/oauth/authorize" }
+                  token_endpoint: { type: string }
+                  device_authorization_endpoint: { type: string }
+                  revocation_endpoint: { type: string }
+                  response_types_supported: { type: array, items: { type: string } }
+                  grant_types_supported: { type: array, items: { type: string } }
+                  code_challenge_methods_supported: { type: array, items: { type: string } }
+                  token_endpoint_auth_methods_supported: { type: array, items: { type: string } }
+                  scopes_supported: { type: array, items: { type: string } }
+
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Your API key, from https://seriesgraph.com/developers.
+    oauth:
+      type: oauth2
+      description: "A member's access token, sent as `Authorization: Bearer sg_oat_…`. PKCE (S256) is required."
+      flows:
+        authorizationCode:
+          authorizationUrl: https://seriesgraph.com/oauth/authorize
+          tokenUrl: https://api.seriesgraph.com/v1/oauth/token
+          refreshUrl: https://api.seriesgraph.com/v1/oauth/token
+          scopes:
+            profile: See the member's username, name and profile picture
+            "ratings:read": See the member's show, episode and film ratings
+            "ratings:write": Rate shows, episodes and films, and change or remove ratings
+            "comments:write": Post, edit, delete, like and report comments as the member
+
+  parameters:
+    ShowId:
+      name: tmdb_id
+      in: path
+      required: true
+      description: The show's TMDB TV id.
+      schema: { type: integer, example: 1396 }
+    FilmId:
+      name: tmdb_id
+      in: path
+      required: true
+      description: The film's TMDB movie id.
+      schema: { type: integer, example: 603 }
+    Season:
+      name: season
+      in: path
+      required: true
+      description: Season number. 0 is specials.
+      schema: { type: integer, minimum: 0, example: 1 }
+    Episode:
+      name: episode
+      in: path
+      required: true
+      schema: { type: integer, minimum: 0, example: 2 }
+    ListId:
+      name: list_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CommentId:
+      name: comment_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    CommentLimit:
+      name: limit
+      in: query
+      description: Top-level comments per page.
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    Sort:
+      name: sort
+      in: query
+      description: "`best` is most liked first."
+      schema: { type: string, enum: [best, newest, oldest], default: best }
+
+  responses:
+    BadRequest:
+      description: The request is malformed. `error.code` says how.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: No credential, or one that is invalid, expired or revoked.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: "`insufficient_scope`, or the member is not allowed to do this."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: No such show, film, episode, list or comment.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: Already done, for example a second review or a second report.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unprocessable:
+      description: "`episode_not_found` or `episode_not_aired`. Nothing was saved."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: Too many requests. `Retry-After` says how many seconds to wait.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: invalid_rating }
+            message: { type: string }
+    OAuthError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, example: invalid_grant }
+        error_description: { type: string }
+    Pagination:
+      type: object
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        has_more: { type: boolean }
+    ShowRef:
+      type: object
+      properties:
+        tmdb_id: { type: integer, example: 1396 }
+        name: { type: string, example: Breaking Bad }
+        url: { type: string, format: uri, example: "https://seriesgraph.com/show/1396-breaking-bad" }
+    ShowDetails:
+      allOf:
+        - $ref: "#/components/schemas/ShowRef"
+        - type: object
+          properties:
+            seasons: { type: integer, nullable: true }
+    ShowSummary:
+      type: object
+      required: [show, community]
+      properties:
+        show: { $ref: "#/components/schemas/ShowDetails" }
+        community:
+          type: object
+          properties:
+            rating: { type: number, nullable: true, example: 9.31 }
+            votes: { type: integer, description: Members who rated the show. }
+            scale: { type: integer, example: 10 }
+            last_updated: { type: string, format: date-time }
+    FilmRef:
+      type: object
+      properties:
+        tmdb_id: { type: integer, example: 603 }
+        title: { type: string, nullable: true, example: The Matrix }
+        year: { type: integer, nullable: true, example: 1999 }
+        url: { type: string, format: uri, example: "https://filmsgraph.com/film/603" }
+    FilmSummary:
+      allOf:
+        - $ref: "#/components/schemas/FilmRef"
+        - type: object
+          properties:
+            community:
+              type: object
+              properties:
+                rating: { type: number, nullable: true, example: 8.6 }
+                votes: { type: integer }
+    Me:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string, nullable: true, description: The Series Graph username. }
+        name: { type: string, nullable: true }
+        avatar_url: { type: string, format: uri, nullable: true }
+        profile_url: { type: string, format: uri }
+        sites:
+          type: object
+          description: The same member on each site. Usernames are separate per site.
+          properties:
+            series_graph:
+              type: object
+              properties:
+                username: { type: string, nullable: true }
+                profile_url: { type: string, format: uri }
+            films_graph:
+              type: object
+              nullable: true
+              description: null until the member has used Films Graph.
+              properties:
+                username: { type: string, nullable: true }
+                profile_url: { type: string, format: uri, nullable: true }
+        scopes:
+          type: array
+          items: { type: string }
+    RatingBody:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: number
+          minimum: 1
+          maximum: 10
+          multipleOf: 0.1
+          example: 8.5
+    ShowRatings:
+      type: object
+      properties:
+        show: { $ref: "#/components/schemas/ShowRef" }
+        rating: { type: number, nullable: true, description: The show as a whole. }
+        rated_at: { type: string, format: date-time, nullable: true }
+        episodes:
+          type: array
+          items:
+            type: object
+            properties:
+              season: { type: integer }
+              episode: { type: integer }
+              rating: { type: number }
+              rated_at: { type: string, format: date-time }
+    FilmRating:
+      type: object
+      properties:
+        film: { $ref: "#/components/schemas/FilmRef" }
+        rating: { type: number, nullable: true }
+        rated_at: { type: string, format: date-time, nullable: true }
+        watch:
+          type: object
+          nullable: true
+          description: The member's watches of the film, when they have any.
+          properties:
+            count: { type: integer }
+            last_watched_on: { type: string, format: date }
+    Thread:
+      type: object
+      description: What a comment thread is on.
+      required: [type]
+      properties:
+        type: { type: string, enum: [show, episode, list, film, film_list] }
+        tmdb_id: { type: integer, description: For show, episode and film. }
+        season: { type: integer, description: For episode. }
+        episode: { type: integer, description: For episode. }
+        id: { type: string, format: uuid, description: For list and film_list. }
+    Author:
+      type: object
+      nullable: true
+      description: null on a deleted comment.
+      properties:
+        id: { type: string, format: uuid, nullable: true }
+        username: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+        avatar_url: { type: string, format: uri, nullable: true }
+        profile_url: { type: string, format: uri, nullable: true }
+        source:
+          type: string
+          nullable: true
+          description: Set when the comment was written in a partner app by someone without a Series Graph account.
+    Comment:
+      type: object
+      description: A Series Graph comment. Replies nest up to three levels deep.
+      properties:
+        id: { type: string, format: uuid }
+        parent_id: { type: string, format: uuid, nullable: true }
+        depth: { type: integer, minimum: 0, maximum: 3 }
+        content:
+          type: string
+          nullable: true
+          description: Plain text. A mention reads `@[user-id:Name]`. null once deleted.
+        like_count: { type: integer }
+        liked: { type: boolean, description: By the token's member. Always false with an API key. }
+        is_edited: { type: boolean }
+        is_deleted: { type: boolean }
+        is_review: { type: boolean }
+        rating: { type: number, nullable: true, description: On a review, what its author rated the episode. }
+        created_at: { type: string, format: date-time }
+        author: { $ref: "#/components/schemas/Author" }
+        replies:
+          type: array
+          items: { $ref: "#/components/schemas/Comment" }
+    FilmComment:
+      type: object
+      description: A Films Graph comment. Replies are flat under the top-level comment.
+      properties:
+        id: { type: string, format: uuid }
+        parent_id: { type: string, format: uuid, nullable: true }
+        content: { type: string, nullable: true }
+        like_count: { type: integer }
+        liked: { type: boolean }
+        is_edited: { type: boolean }
+        is_deleted: { type: boolean }
+        is_review: { type: boolean }
+        is_spoiler: { type: boolean, description: Hide the text until the reader asks for it. }
+        rating: { type: number, nullable: true, description: On a review, what its author rated the film. }
+        watch:
+          type: object
+          nullable: true
+          description: On a review of a watch.
+          properties:
+            watched_on: { type: string, format: date, nullable: true }
+            is_rewatch: { type: boolean }
+        tags:
+          type: array
+          items: { type: string }
+        reply_count: { type: integer }
+        created_at: { type: string, format: date-time }
+        author: { $ref: "#/components/schemas/Author" }
+        replies:
+          type: array
+          items: { $ref: "#/components/schemas/FilmComment" }
+    NewComment:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, maxLength: 2000 }
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The comment being replied to, in the same thread.
+    NewFilmComment:
+      allOf:
+        - $ref: "#/components/schemas/NewComment"
+        - type: object
+          properties:
+            is_review: { type: boolean, default: false }
+            is_spoiler: { type: boolean, default: false }
+    CreatedComment:
+      type: object
+      properties:
+        thread: { $ref: "#/components/schemas/Thread" }
+        data: { $ref: "#/components/schemas/Comment" }
+    CreatedFilmComment:
+      type: object
+      properties:
+        thread: { $ref: "#/components/schemas/Thread" }
+        data: { $ref: "#/components/schemas/FilmComment" }
+    CommentPage:
+      type: object
+      properties:
+        thread: { $ref: "#/components/schemas/Thread" }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Comment" }
+        pagination:
+          type: object
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            sort: { type: string }
+            total: { type: integer, description: Top-level comments. }
+            total_comments: { type: integer, description: Replies included. }
+            has_more: { type: boolean }
+    FilmCommentPage:
+      type: object
+      properties:
+        thread: { $ref: "#/components/schemas/Thread" }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/FilmComment" }
+        pagination:
+          type: object
+          properties:
+            page: { type: integer }
+            limit: { type: integer, example: 20 }
+            sort: { type: string }
+            total_comments: { type: integer, description: Replies included. }
+            has_more: { type: boolean }
+    LikeState:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        liked: { type: boolean }
+        like_count: { type: integer }
+    TokenResponse:
+      type: object
+      properties:
+        access_token: { type: string, example: sg_oat_… }
+        token_type: { type: string, example: Bearer }
+        expires_in: { type: integer, example: 3600 }
+        refresh_token: { type: string, example: sg_ort_… }
+        scope: { type: string, example: "profile ratings:read ratings:write" }

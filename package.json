@@ -1,0 +1,50 @@
+{
+  "name": "series-graph-docs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Developer documentation for the Series Graph and Films Graph API",
+  "scripts": {
+    "start": "npm run gen && docusaurus start",
+    "gen": "node scripts/check-openapi.mjs && cp openapi/openapi.yaml static/openapi.yaml && docusaurus clean-api-docs all && docusaurus gen-api-docs all",
+    "build": "npm run gen && docusaurus build",
+    "serve": "docusaurus serve",
+    "check": "node scripts/check-openapi.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@easyops-cn/docusaurus-search-local": "^0.55.3",
+    "@mdx-js/react": "^3.0.0",
+    "clsx": "^2.1.1",
+    "docusaurus-plugin-openapi-docs": "5.3.0",
+    "docusaurus-plugin-sass": "^0.2.6",
+    "docusaurus-theme-openapi-docs": "5.3.0",
+    "prism-react-renderer": "^2.4.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sass": "^1.83.0"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/tsconfig": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "typescript": "~5.6.2",
+    "yaml": "^2.6.1"
+  },
+  "engines": {
+    "node": ">=20.0"
+  },
+  "browserslist": {
+    "production": [
+      ">0.5%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 3 chrome version",
+      "last 3 firefox version",
+      "last 5 safari version"
+    ]
+  }
+}

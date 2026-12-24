@@ -1,0 +1,14 @@
+node_modules
+build
+.docusaurus
+.cache-loader
+.DS_Store
+.env*
+npm-debug.log*
+
+# Generated from openapi/openapi.yaml by `npm run gen`.
+docs/reference/*
+!docs/reference/.gitkeep
+
+# Copied from openapi/openapi.yaml by `npm run gen`.
+static/openapi.yaml

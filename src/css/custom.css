@@ -1,0 +1,42 @@
+/* Series Graph: Inter, violet accent, light and dark. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  --ifm-font-family-base: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ifm-heading-font-family: var(--ifm-font-family-base);
+  --ifm-heading-font-weight: 600;
+  --ifm-code-font-size: 92%;
+  --ifm-color-primary: #6e56cf;
+  --ifm-color-primary-dark: #5d43c6;
+  --ifm-color-primary-darker: #563dbd;
+  --ifm-color-primary-darkest: #47329c;
+  --ifm-color-primary-light: #8069d6;
+  --ifm-color-primary-lighter: #8a75d9;
+  --ifm-color-primary-lightest: #a695e3;
+  --ifm-navbar-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+  --docusaurus-highlighted-code-line-bg: rgba(110, 86, 207, 0.1);
+}
+
+[data-theme="dark"] {
+  --ifm-color-primary: #baa7ff;
+  --ifm-color-primary-dark: #9f85ff;
+  --ifm-color-primary-darker: #9174ff;
+  --ifm-color-primary-darkest: #6941ff;
+  --ifm-color-primary-light: #d5c9ff;
+  --ifm-color-primary-lighter: #e3daff;
+  --ifm-color-primary-lightest: #ffffff;
+  --ifm-background-color: #111113;
+  --ifm-navbar-background-color: #111113;
+  --ifm-footer-background-color: #18191b;
+  --ifm-navbar-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+  --docusaurus-highlighted-code-line-bg: rgba(186, 167, 255, 0.15);
+}
+
+.footer {
+  border-top: 1px solid var(--ifm-toc-border-color);
+}
+
+table {
+  display: table;
+  width: 100%;
+}
