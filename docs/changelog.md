@@ -6,6 +6,10 @@ title: Changelog
 
 Changes to the API that an integration could notice. We add fields and endpoints without notice. Removing or renaming one inside `/v1` is rare and is announced here first.
 
+## 26 December 2026
+
+- **Commercial use**: the API may be used in free and paid products without asking first. The other rules are unchanged: [attribution](/attribution), no reselling, no bulk copies.
+
 ## 24 December 2026
 
 - **Sign in with Series Graph**: OAuth 2.0 with PKCE, a device flow for TVs, rotating refresh tokens and revocation.

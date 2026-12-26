@@ -112,7 +112,9 @@ curl "https://api.seriesgraph.com/v1/shows/1396/episodes?season=5" \
 
 ## Ground rules
 
+- Free and paid products are both welcome. You do not need to ask first.
 - Show the [attribution](/attribution) wherever you show our data.
+- Do not resell the data, offer it as your own API, or copy it in bulk. Passing it from your own server to your own app is fine, as long as nobody else can call it.
 - Cache community ratings for at least an hour and at most 12 hours. They are recalculated twice a day.
 - A member's token is theirs. Use it only for what they asked your app to do, and never share it between members.
 - Stay within the [rate limits](/rate-limits).
